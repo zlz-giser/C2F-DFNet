@@ -1,8 +1,3 @@
-# C2F-DFNet
-Coarse-to-Fine Dual-Foundation Network for mixed-granularity UAV land-cover semantic segmentation.
-<div align="center">
-[README.md](https://github.com/user-attachments/files/36926135/README.md)
-
 <h1 align="center">C2F-DFNet</h1>
 
 <p align="center"><strong>Coarse-to-Fine Dual-Foundation Network for Mixed-Granularity UAV Land-Cover Semantic Segmentation</strong></p>

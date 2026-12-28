@@ -4,17 +4,21 @@
 
 曾令钊 · 四川农业大学资源学院 · 地理信息科学专业
 
-[GeoSeg 在线演示](https://inclined-planarian-d8ceia1a86b43-1398035809.tcloudbaseapp.com/) · [下载源码](./GeoSeg-Source.zip) · [English](./README.md)
+<p align="center">
+  <img src="./badges.svg" width="691" alt="Python 3.10 · PyTorch 2.8 · LoveDA 7 classes · UAV 42 classes · Test mIoU 46.93%">
+</p>
+
+[GeoSeg 在线演示](https://inclined-planarian-d8ceia1a86b43-1398035809.tcloudbaseapp.com/) · [下载源码](./C2F-DFNet.zip) · [工程目录](#工程目录) · [English](./README.md)
 
 我们把在 LoveDA 七类任务上训练的两个编码器迁移到无人机影像上，识别 42 个二级地类。即使一部分像素只标注到“耕地”，模型也能利用这些标注，同时学习区分水田、旱地等细类。
 
-![航拍影像、真实标注与预测对比](./figures/segmentation.jpg)
+![航拍影像、真实标注与预测对比](./segmentation.jpg)
 
 *图 1　从左到右依次为航拍原图、人工标注和模型预测。果园和林地之间的农村道路在弯道处仍然连续，靠近上边缘的位置预测偏窄。*
 
 ## 模型架构
 
-[![C2F-DFNet V6 双编码器模型架构图](./figures/architecture.png)](./figures/architecture.png)
+[![C2F-DFNet V6 双编码器模型架构图](./architecture.png)](./architecture.png)
 
 *图 2　点击查看高清原图。图 a 给出完整推理流程，图 b 至 d 分别展示上下文解码、空间门控和父类校准。*
 
@@ -25,7 +29,7 @@
 | 多尺度解码 | 金字塔池化（PPM）在不同范围内汇总周围信息，特征金字塔（FPN）将这些信息与更清晰的特征图融合。空间门控决定每个位置保留多少细节。 |
 | 层次监督 | 12 个父类约束 42 个细类。父类信息可以改变不同大类的相对得分，同时保持同一大类内部的概率比例。 |
 
-[![无人机影像在两个编码器和解码器中的特征变化](./figures/features.png)](./figures/features.png)
+[![无人机影像在两个编码器和解码器中的特征变化](./features.png)](./features.png)
 
 *图 3　验证样例 UAV_06410 在两个编码器和解码器中的特征图。各图分别调整了亮度范围，颜色反映图内相对响应强度。标注图中的灰色区域缺少细类标注。*
 
@@ -92,13 +96,13 @@ Z_{\mathrm{fine}}=Z_{\mathrm{refined}}+0.35\,Z_{\mathrm{aux}}
 
 按单视角验证集 mIoU 选择第 28 轮 EMA 权重。双视角推理将水平翻转图的预测翻回原方向，再与原图预测逐像素取平均。测试集第 31 类的并集为空，因此 41 类计入二级 mIoU。
 
-![细类测试混淆矩阵](./figures/confusion.png)
+![细类测试混淆矩阵](./confusion.png)
 
 *图 4　行表示真实类别，列表示预测类别。全部细类误分像素中，58.98% 跨越了一级地类。茶园 IoU 为 83.70%，农村道路为 43.03%，其他林地为 9.84%。*
 
 ## 训练过程
 
-![32 轮验证指标及交叉熵曲线](./figures/training.png)
+![32 轮验证指标及交叉熵曲线](./training.png)
 
 *图 5　竖线表示训练阶段的切换。表中记录同一次训练的不同阶段，无法单独量化解冻带来的收益。*
 
@@ -115,13 +119,42 @@ Z_{\mathrm{fine}}=Z_{\mathrm{refined}}+0.35\,Z_{\mathrm{aux}}
 \mathrm{LR}(\ell)=\mathrm{LR}_{\mathrm{top}}\cdot 0.90^{24-\ell},\qquad 1\leq\ell\leq24
 ```
 
+## 工程目录
+
+解压 [C2F-DFNet.zip](./C2F-DFNet.zip) 后的主要文件如下。完整权重另行提供。
+
+```text
+C2F-DFNet/
+├── configs/                    # 地类层级与模型配置
+├── data/metadata/              # 数据划分与影像记录
+├── demo/                       # GeoSeg 演示说明
+├── docs/                       # 架构图与数据准备说明
+├── examples/                   # 航拍样例、标注与参考结果
+├── figures/                    # 架构图、特征图和评估图表
+├── geoseg/                     # 模型、损失函数、训练与评估
+│   ├── model_v6.py             # 双编码器与门控解码器
+│   ├── loss_v6.py              # 混合粒度监督
+│   └── train_v6.py             # 渐进式微调
+├── pretraining/                # LoveDA 训练脚本
+├── results/                    # 训练日志与各地类指标
+├── scripts/                    # 数据准备与结果校验
+├── third_party/                # 第三方许可
+├── weights/                    # 权重说明与校验值
+├── train.py                    # 训练 V6
+├── predict.py                  # 单图预测
+├── evaluate.py                 # 模型评估
+├── requirements.txt            # 推理依赖
+├── requirements-train.txt      # 训练依赖
+└── REPRODUCE.md                # 完整复现说明
+```
+
 ## 快速复现
 
 下载源码包，在下载目录使用 Python 3.10 运行以下命令。校验脚本从已有混淆矩阵重算指标，无需 GPU 和模型权重。
 
 ```bash
-python -m zipfile -e GeoSeg-Source.zip .
-cd GeoSeg
+python -m zipfile -e C2F-DFNet.zip .
+cd C2F-DFNet
 python scripts/verify.py
 ```
 

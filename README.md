@@ -8,23 +8,28 @@
 </p>
 
 <p align="center">
+  <img src="./badges.svg" width="691" alt="Python 3.10 · PyTorch 2.8 · LoveDA 7 classes · UAV 42 classes · Test mIoU 46.93%">
+</p>
+
+<p align="center">
   <a href="https://inclined-planarian-d8ceia1a86b43-1398035809.tcloudbaseapp.com/"><strong>GeoSeg Demo</strong></a> &nbsp;·&nbsp;
-  <a href="./GeoSeg-Source.zip">Source Code</a> &nbsp;·&nbsp;
+  <a href="./C2F-DFNet.zip">Source Code</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#results">Results</a> &nbsp;·&nbsp;
+  <a href="#project-structure">Project Structure</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
   <a href="./README.zh-CN.md">中文版</a>
 </p>
 
 C2F-DFNet transfers two encoders trained on **7 LoveDA classes** to **42 UAV land-use classes**. The model can learn from a pixel labeled simply as cropland alongside pixels labeled as paddy fields or dry farmland. On 1,081 held-out UAV images, the V6 model achieves **46.93% fine-class mIoU** and **62.83% parent-class mIoU**.
 
-![UAV crop, ground truth and V6 prediction for orchard, forest and rural road](./figures/segmentation.jpg)
+![UAV crop, ground truth and V6 prediction for orchard, forest and rural road](./segmentation.jpg)
 
 *Figure 1. From left to right, RGB input, reference mask and V6 prediction. This 448 × 320 validation crop shows a narrow rural road separating an orchard from woodland. The prediction follows the bend but narrows the road near the upper edge.*
 
 ## Architecture
 
-[![V6 dual-encoder architecture, context fusion, gated refinement and hierarchical calibration](./figures/architecture.png)](./figures/architecture.png)
+[![V6 dual-encoder architecture, context fusion, gated refinement and hierarchical calibration](./architecture.png)](./architecture.png)
 
 *Figure 2. C2F-DFNet (V6). Panel (a) traces the full prediction path. Panels (b)–(d) detail the context decoder, the spatial gate and the parent-class correction. Click the figure to inspect the full-resolution diagram.*
 
@@ -37,7 +42,7 @@ C2F-DFNet transfers two encoders trained on **7 LoveDA classes** to **42 UAV lan
 
 ### Feature maps
 
-[![Validation scene 06410 with labels, prediction, gate weights and intermediate encoder and decoder features](./figures/features.png)](./figures/features.png)
+[![Validation scene 06410 with labels, prediction, gate weights and intermediate encoder and decoder features](./features.png)](./features.png)
 
 *Figure 3. The same scene through both encoders and the decoder. The diagonal road is visible at several depths. Each response map uses its own intensity scale. Bright regions indicate strong feature responses within that map. Gray areas in the reference lack fine labels.*
 
@@ -117,7 +122,7 @@ We selected the epoch 28 exponential moving average (EMA) checkpoint using singl
 | Paddy field | 73.27% | Rural road | 43.03% |
 | Orchard | 71.76% | Other woodland | 9.84% |
 
-![Test confusion matrix for the 42 fine classes](./figures/confusion.png)
+![Test confusion matrix for the 42 fine classes](./confusion.png)
 
 *Figure 4. Rows denote ground truth and columns denote predictions. Of all misclassified fine-label pixels, 58.98% cross a parent-class boundary. The model assigns 10.69% of ground-truth rural-road pixels to urban and village roads.*
 
@@ -125,7 +130,7 @@ We selected the epoch 28 exponential moving average (EMA) checkpoint using singl
 
 ## Training
 
-![Validation metrics and training and validation cross-entropy over 32 epochs](./figures/training.png)
+![Validation metrics and training and validation cross-entropy over 32 epochs](./training.png)
 
 *Figure 5. Validation metrics and cross-entropy over 32 epochs. Vertical lines mark stage changes. The lowest validation cross-entropy and the highest validation mIoU occur at different epochs.*
 
@@ -144,13 +149,42 @@ The rows track successive stages of a single run. They cannot isolate the effect
 
 The original run used an RTX 5090 D, PyTorch 2.8.0 with CUDA 12.8, BF16, AdamW, an effective batch size of 8, 576 × 896 inputs and seed 42. The model has 377,945,376 parameters.
 
+## Project structure
+
+The source archive [C2F-DFNet.zip](./C2F-DFNet.zip) contains the following core files. Model weights are distributed separately.
+
+```text
+C2F-DFNet/
+├── configs/                    # Class hierarchy and model settings
+├── data/metadata/              # Split definitions and image records
+├── demo/                       # GeoSeg demo guide
+├── docs/                       # Architecture and dataset guide
+├── examples/                   # UAV sample, mask and reference output
+├── figures/                    # Architecture, features and evaluation plots
+├── geoseg/                     # Model, loss, training and evaluation
+│   ├── model_v6.py             # Dual encoders and gated decoder
+│   ├── loss_v6.py              # Mixed-granularity supervision
+│   └── train_v6.py             # Progressive fine-tuning
+├── pretraining/                # LoveDA training scripts
+├── results/                    # Logs and per-class metrics
+├── scripts/                    # Data preparation and verification
+├── third_party/                # Third-party licenses
+├── weights/                    # Checkpoint guide and checksums
+├── train.py                    # Train V6
+├── predict.py                  # Run inference
+├── evaluate.py                 # Evaluate a checkpoint
+├── requirements.txt            # Inference dependencies
+├── requirements-train.txt      # Training dependencies
+└── REPRODUCE.md                # Reproduction guide
+```
+
 ## Quick start
 
-**Check the reported metrics without a GPU or checkpoint.** Download the [source archive](./GeoSeg-Source.zip) and run the following commands with Python 3.10 from the download directory.
+**Check the reported metrics without a GPU or checkpoint.** Download the [source archive](./C2F-DFNet.zip) and run the following commands with Python 3.10 from the download directory.
 
 ```bash
-python -m zipfile -e GeoSeg-Source.zip .
-cd GeoSeg
+python -m zipfile -e C2F-DFNet.zip .
+cd C2F-DFNet
 python scripts/verify.py
 ```
 
